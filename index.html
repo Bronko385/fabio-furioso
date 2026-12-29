@@ -227,7 +227,18 @@ const wurst=(x,y,t)=>at(x,y+sin(t*4)*4,1,()=>{C.globalAlpha=.35;el('#fff',0,0,30
 let A,out,mute=false,next=0,step=0;
 try{mute=localStorage.getItem('dfp-mute')=='1'}catch{}
 $('snd').classList.toggle('off',mute);
-function audio(){if(!A){try{A=new(self.AudioContext||self.webkitAudioContext)();out=A.createGain();out.gain.value=mute?0:.5;out.connect(A.destination);next=A.currentTime+.1}catch{return}}A.resume?.()}
+/* iPhone: Ton auch bei Lautlos-Schalter. Neuere iOS-Versionen über audioSession, ältere über eine stumme Tonspur */
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform=='MacIntel'&&navigator.maxTouchPoints>1);
+let still;
+function laut(){
+  if(navigator.audioSession){try{navigator.audioSession.type=mute?'ambient':'playback'}catch{}return}
+  if(!IOS)return;
+  if(mute||document.hidden){still?.pause();return}
+  if(!still){const n=4000,b=new Uint8Array(44+n).fill(128),v=new DataView(b.buffer),t=(o,x)=>[...x].forEach((c,i)=>b[o+i]=c.charCodeAt(0));
+    t(0,'RIFF');v.setUint32(4,36+n,true);t(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,8000,true);v.setUint32(28,8000,true);v.setUint16(32,1,true);v.setUint16(34,8,true);t(36,'data');v.setUint32(40,n,true);
+    still=new Audio(URL.createObjectURL(new Blob([b],{type:'audio/wav'})));still.loop=true;still.setAttribute('playsinline','')}
+  if(still.paused)still.play().catch(()=>{})}
+function audio(){laut();if(!A){try{A=new(self.AudioContext||self.webkitAudioContext)();out=A.createGain();out.gain.value=mute?0:.5;out.connect(A.destination);next=A.currentTime+.1}catch{return}}A.resume?.()}
 function tone(f,d,type='square',v=.2,to=f,w=0){if(!A)return;const t=w||A.currentTime,o=A.createOscillator(),g=A.createGain();o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(20,to),t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(out);o.start(t);o.stop(t+d+.02)}
 let nb;function noise(d,v,w=0,hp=1000){if(!A)return;if(!nb){nb=A.createBuffer(1,A.sampleRate*.4,A.sampleRate);const b=nb.getChannelData(0);for(let i=0;i<b.length;i++)b[i]=Math.random()*2-1}const t=w||A.currentTime,s=A.createBufferSource(),g=A.createGain(),f=A.createBiquadFilter();s.buffer=nb;f.type='highpass';f.frequency.value=hp;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);s.connect(f).connect(g).connect(out);s.start(t);s.stop(t+d)}
 const sfx={jf:()=>tone(190,.2,'triangle',.4,420),jp:()=>tone(480,.13,'triangle',.3,980),coin(){tone(990,.07,'square',.09);tone(1480,.16,'square',.09,1480,A?A.currentTime+.06:0)},
@@ -375,12 +386,12 @@ const held=new Map,pad={f:$('pf'),p:$('pp')};
 const down=(id,w)=>{if(resume())return;held.set(id,w);pad[w].classList.add('on');jump(w)},up=id=>{const w=held.get(id);if(w){held.delete(id);pad[w].classList.remove('on');release(w)}};
 $('g').addEventListener('pointerdown',e=>{e.preventDefault();down(e.pointerId,e.clientX<innerWidth/2?'f':'p')});
 for(const w of['f','p'])pad[w].addEventListener('pointerdown',e=>{e.preventDefault();down(e.pointerId,w)});
-for(const n of['pointerup','pointercancel'])addEventListener(n,e=>up(e.pointerId));
+for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{up(e.pointerId);if(A&&(A.state!='running'||still?.paused))audio()});
 addEventListener('contextmenu',e=>e.preventDefault());
 const KEY={ArrowLeft:'f',KeyA:'f',KeyF:'f',ArrowRight:'p',KeyD:'p',KeyP:'p',ArrowUp:'p',Space:'f'};
 addEventListener('keydown',e=>{if(e.repeat)return;if(e.code=='Escape')return void(resume()||pause());const w=KEY[e.code];if(w&&(mode=='play'||mode=='pause')){e.preventDefault();down(e.code,w)}});
 addEventListener('keyup',e=>up(e.code));
-document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();A?.suspend?.()}else A?.resume?.()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();A?.suspend?.();still?.pause()}else A?.resume?.()});
 function size(){const w=innerWidth,h=innerHeight,r=Math.min(2,devicePixelRatio||1),s=Math.min(w/520,h/700);cv.width=w*r;cv.height=h*r;S=s*r;W=w/s;H=h/s;GY=H-Math.max(150,Math.min(H*.27,(mode=='title'?170:150)/s))}
 addEventListener('resize',size);size();
 function faces(){for(const[i,f]of[['hf',()=>at(98,184,1.78,()=>headF())],['hp',()=>at(98,112,2.6,()=>headP(0))]]){C=$(i).getContext('2d');C.setTransform(1,0,0,1,0,0);C.clearRect(0,0,200,200);C.save();f();C.restore()}C=X}
