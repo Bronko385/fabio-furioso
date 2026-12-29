@@ -64,7 +64,7 @@ h1,h2,.big{font-family:"Titan One",Impact,sans-serif;font-weight:400;margin:0;li
  <h1>Fabio Furioso<span>&amp; Pablo Pelzoso</span></h1>
  <div class="foot">
   <button class="go" id="go">Gassi gehen</button>
-  <button class="l2" id="go2">Direkt zu Level 2: WON</button>
+  <button class="l2" id="go2" hidden>Direkt zu Level 2: WON</button>
   <p>Linker Daumen: Fabio. Rechter Daumen: Pablo.<br>Pablo kann doppelt springen, Fabio hat Würde.</p>
  </div>
 </div>
@@ -477,10 +477,13 @@ function geschafft(){mode='over';const s=score(),n=s>best,g=G;if(n){best=s;try{l
   $('rank').textContent=LV[g.lv].n+' geschafft!';$('pts').textContent=s.toLocaleString('de-DE');
   $('det').textContent=`Bonus für ${g.lives} ${g.lives==1?'Leben':'Leben'}: ${g.lives*100} Punkte.`+(g.lv?` ${g.imTakt}-mal im Takt gesprungen.`:'')+(n?' Neuer Rekord!':'');
   $('say').textContent=g.lv?'Fabio: „Mein Hund ist jetzt DJ. Ich bin so stolz.“':'Fabio: „Die Gassirunde endet heute im WON.“';
+  if(!g.lv)try{localStorage.setItem('dfp-l1','1')}catch{}
   if(g.lv)aktion(['Nochmal ins WON',()=>play(1,g.cp)],['Von vorn anfangen',()=>play()]);
   else{const cp={m0:g.d,coins:g.coins,smash:g.smash,extra:g.extra};aktion(['Rein ins WON',()=>play(1,cp)],null)}
   $('over').hidden=false}
-$('go').onclick=()=>play();$('go2').onclick=()=>play(1);
+$('go').onclick=()=>play();// Level 2 erst, wenn Level 1 auf diesem Gerät geschafft wurde
+const frei=()=>{try{return localStorage.getItem('dfp-l1')=='1'}catch{return false}};
+$('go2').hidden=!frei();$('go2').onclick=()=>{if(frei())play(1)};
 const pause=()=>{if(mode=='play')mode='pause'},resume=()=>{if(mode=='pause'){mode='play';return true}};
 $('pause').onclick=()=>resume()||pause();
 $('snd').onclick=()=>{mute=!mute;audio();if(out)out.gain.value=mute?0:.5;$('snd').classList.toggle('off',mute);try{localStorage.setItem('dfp-mute',mute?1:0)}catch{}};
