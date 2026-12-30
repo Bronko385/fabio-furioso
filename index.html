@@ -76,7 +76,7 @@ h1,h2,.big{font-family:"Titan One",Impact,sans-serif;font-weight:400;margin:0;li
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('c'),X=cv.getContext('2d');
-const VERSION='3.1';$('ver').textContent='Version '+VERSION; // bei jedem Upload erhöhen
+const VERSION='3.2';$('ver').textContent='Version '+VERSION; // bei jedem Upload erhöhen
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],sin=Math.sin,cos=Math.cos;
 const SUIT='#2a2233',SKIN='#d28470',SKIN2='#b56f5a',GOLD='#ffc63a',GOLD2='#c98512',CREAM='#fff3dc',FUR='#aa6d3c',FUR2='#6d4022';
@@ -614,6 +614,15 @@ function size(){const w=innerWidth,h=innerHeight,r=Math.min(2,devicePixelRatio||
 addEventListener('resize',size);size();
 function faces(){for(const[i,f]of[['hf',()=>at(98,184,1.78,()=>headF())],['hp',()=>at(98,112,2.6,()=>headP(0))]]){C=$(i).getContext('2d');C.setTransform(1,0,0,1,0,0);C.clearRect(0,0,200,200);C.save();f();C.restore()}C=X}
 loaded.then(faces);
+/* Selbst-Update: version.json am Zwischenspeicher vorbei lesen. Ist sie anders, Seite frisch laden und neu starten (nur im Menü, je Version höchstens einmal) */
+async function aktuell(){
+  if(mode!='title'||!/^https?:$/.test(location.protocol))return;
+  try{const q=await fetch('version.json?t='+Date.now(),{cache:'no-store'});if(!q.ok)return;const v=(await q.json()).version;
+    if(!v||v==VERSION||sessionStorage.getItem('dfp-upd')==v)return;
+    const n=await fetch(location.pathname,{cache:'reload'});if(!n.ok||mode!='title')return;
+    if(!(await n.text()).includes("VERSION='"+v+"'")||mode!='title')return;
+    sessionStorage.setItem('dfp-upd',v);location.reload()}catch{}}
+aktuell();document.addEventListener('visibilitychange',()=>{if(!document.hidden)aktuell()});addEventListener('pageshow',e=>{if(e.persisted)aktuell()});
 let last=0;
 function loop(n){const dt=Math.min(.034,(n-last)/1000||0);last=n;if(mode!='pause')T+=dt;if(mode=='play'){update(dt);music()}else if(mode=='win'){G.wt+=dt;music();if(G.wt>(G.lv?4.2:1.2))geschafft()}else if(mode=='over'&&G.lv&&G.wt)G.wt+=dt;if(G.lv&&mode=='play')$('pads').style.setProperty('--p',puls().toFixed(2));draw();requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
