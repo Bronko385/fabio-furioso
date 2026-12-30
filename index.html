@@ -30,6 +30,7 @@ h1,h2,.big{font-family:"Titan One",Impact,sans-serif;font-weight:400;margin:0;li
 #start h1 span{display:block;font-size:.72em;color:var(--ink)}
 .foot{width:min(440px,100%);display:grid;gap:10px;justify-items:center}
 .foot p{margin:0;font-size:15px}
+#ver{font-size:13px;opacity:.8;line-height:1}
 .go{background:var(--gold);color:var(--ink);font:400 24px/1 "Titan One",Impact,sans-serif;padding:16px 30px 18px;border-radius:18px;box-shadow:0 6px 0 #b0740c}
 .go:active{transform:translateY(4px);box-shadow:0 2px 0 #b0740c}
 #over{justify-content:center;background:#241826b8}
@@ -64,6 +65,7 @@ h1,h2,.big{font-family:"Titan One",Impact,sans-serif;font-weight:400;margin:0;li
  <div class="foot">
   <button class="go" id="go">Gassi gehen</button>
   <p>Linker Daumen: Fabio. Rechter Daumen: Pablo.<br>Pablo kann doppelt springen, Fabio hat Würde.</p>
+  <small id="ver"></small>
  </div>
 </div>
 <div id="over" class="scr" hidden><div class="card">
@@ -74,6 +76,7 @@ h1,h2,.big{font-family:"Titan One",Impact,sans-serif;font-weight:400;margin:0;li
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('c'),X=cv.getContext('2d');
+const VERSION='3.1';$('ver').textContent='Version '+VERSION; // bei jedem Upload erhöhen
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const TAU=Math.PI*2,rnd=(a,b)=>a+Math.random()*(b-a),pick=a=>a[Math.random()*a.length|0],sin=Math.sin,cos=Math.cos;
 const SUIT='#2a2233',SKIN='#d28470',SKIN2='#b56f5a',GOLD='#ffc63a',GOLD2='#c98512',CREAM='#fff3dc',FUR='#aa6d3c',FUR2='#6d4022';
@@ -427,7 +430,8 @@ const JP=['Wuff. (Ich regel das.)','Wuff! (Schneller, Chef!)','Grrr. (Wo ist die
 function jump(w){
   if(mode!='play'||G.dead)return;audio();
   if(G.boss>0){if(!G.wave){G.wave=PX+60;G.p.woof=.35;sfx.woof();G.shake=6}return}
-  const c=G[w];c.hold=1;
+  const c=G[w];c.hold=1;if(c.y<=0&&c.v<=0)c.n=0; // am Boden sind immer alle Sprünge frei
+ 
   if(w=='f'){if(c.y==0||(G.long>0&&c.n<2)){if(c.y==0)groove(FX);else puff(FX,GY-c.y,5,'#7fe6ff');c.v=c.y==0?850:760;c.n=c.y==0?1:2;sfx.jf();puff(FX,GY,5)}else c.buf=.12}
   else if(c.n<2){if(!c.n)groove(PX);c.v=c.n?640:730;if(c.y==0&&!c.n)puff(PX,GY,3);c.n++;sfx.jp();if(c.n==2)puff(PX,GY-c.y,4)}
   else c.buf=.12;
@@ -478,7 +482,7 @@ function update(dt){
   for(const w of['f','p']){const c=G[w];c.ouch=Math.max(0,c.ouch-dt);if(c.buf>0)c.buf-=dt;
     if(c.y>0||c.v>0){const g=c.v>0&&!c.hold?3600:2150;c.v-=g*dt;c.y+=c.v*dt;if(c.y<=0){c.y=0;c.v=0;c.n=0;puff(w=='f'?FX:PX,GY,3);if(c.buf>0){const h=c.hold;c.buf=0;jump(w);c.hold=h}}}}
   G.p.woof=Math.max(0,(G.p.woof||0)-dt);
-  if(G.boss>0){G.boss-=dt;G.grow=Math.min(1,G.grow+dt*3.5);G.drip=G.boss/8*100;G.f.y=G.p.y=G.f.v=G.p.v=0;
+  if(G.boss>0){G.boss-=dt;G.grow=Math.min(1,G.grow+dt*3.5);G.drip=G.boss/8*100;for(const c of[G.f,G.p])c.y=c.v=c.n=c.buf=0;
     if(G.boss<=0){G.boss=0;G.drip=0;G.inv=2;say('p','Wuff. (War was?)')}}
   else G.grow=Math.max(0,G.grow-dt*4);
   if(G.wave){G.wave+=1100*dt;for(const o of G.obs)if(!o.fly&&o.x<G.wave&&o.x>PX)smash(o);if(G.wave>W+80)G.wave=null}
@@ -496,7 +500,7 @@ function update(dt){
   // Münzen und Wurst
   const near=(o,r)=>{if(G.boss>0)return o.x<PX+130&&o.x>20;const a=Math.abs(o.x-FX)<30+r&&o.y>G.f.y-r&&o.y<G.f.y+155+r,b=Math.abs(o.x-PX-8)<36+r&&o.y>G.p.y-r&&o.y<G.p.y+75+r;return a||b};
   G.co=G.co.filter(o=>{o.x-=v;if(near(o,8)&&!G.dead){G.coins++;sfx.coin();puff(o.x,GY-o.y,2,GOLD);
-    if(G.boss<=0){G.drip+=4;if(G.drip>=100){G.boss=8;G.drip=100;G.ban=0;sfx.boss();sfx.woof();G.shake=14;say('p','WUFF! (Aufsteigen, Chef!)',2.2)}
+    if(G.boss<=0){G.drip+=4;if(G.drip>=100&&!G.B){G.boss=8;G.drip=100;G.ban=0;sfx.boss();sfx.woof();G.shake=14;say('p','WUFF! (Aufsteigen, Chef!)',2.2)}
       else if(G.coins%17==0){const w=pick(['f','p']);say(w,pick(w=='f'?JF:JP))}}return false}return o.x>-30});
   G.wu=G.wu.filter(o=>{o.x-=v;if(near(o,20)&&!G.dead){sfx.wurst();if(G.lives<3){G.lives++;pop(o.x,GY-190,'+1 Leben','#ff8a94')}else{G.coins+=10;pop(o.x,GY-190,'+100',GOLD)}say('p','Schmatz. (Mit Senf!)');return false}return o.x>-40});
   for(const p of G.parts){p.k-=dt;p.x+=(p.vx-G.sp*.3)*dt;p.y+=p.vy*dt}G.parts=G.parts.filter(p=>p.k>0);
@@ -583,7 +587,7 @@ function finish(){mode='over';const s=score(),n=s>best;if(n){best=s;try{localSto
 const aktion=(a,b)=>{$('again').textContent=a[0];$('again').onclick=a[1];$('zweit').hidden=!b;if(b){$('zweit').textContent=b[0];$('zweit').onclick=b[1]}};
 /* cp = Stand vom Levelanfang, damit man ein Level wiederholen kann */
 function play(lv=0,cp){audio();reset(lv);if(cp)Object.assign(G,cp);G.cp=cp;if(cp?.direkt){G.d=LV[lv].seg-150;G.nx=1e12}step=0;beatAt=0;mode='play';$('start').hidden=$('over').hidden=true;$('pads').hidden=$('pause').hidden=false;$('pads').className=lv==1?'club':'';size()}
-function win(){mode='win';G.wt=.001;G.boss=0;G.grow=0;G.inv=0;G.long=0;G.drink=null;G.bub=null;G.obs=[];G.co=[];G.f.y=G.p.y=0;G.extra+=G.lives*100;sfx.boss();if(G.lv)sfx.woof();held.clear();for(const k in pad)pad[k].classList.remove('on');$('pads').hidden=$('pause').hidden=true}
+function win(){mode='win';G.wt=.001;G.boss=0;G.grow=0;G.inv=0;G.long=0;G.drink=null;G.bub=null;G.obs=[];G.co=[];for(const c of[G.f,G.p])c.y=c.v=c.n=0;G.extra+=G.lives*100;sfx.boss();if(G.lv)sfx.woof();held.clear();for(const k in pad)pad[k].classList.remove('on');$('pads').hidden=$('pause').hidden=true}
 function geschafft(){mode='over';const s=score(),n=s>best,g=G;if(n){best=s;try{localStorage.setItem('dfp-best',s)}catch{}}
   $('rank').textContent=LV[g.lv].n+' geschafft!';$('pts').textContent=s.toLocaleString('de-DE');
   $('det').textContent=`Bonus für ${g.lives} ${g.lives==1?'Leben':'Leben'}: ${g.lives*100} Punkte.`+(g.lv==1?` ${g.imTakt}-mal im Takt gesprungen.`:'')+(n?' Neuer Rekord!':'');
